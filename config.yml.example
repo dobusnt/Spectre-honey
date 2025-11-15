@@ -1,0 +1,47 @@
+# Decoy Honeypot Configuration
+# Copy this file to config.yml and customize as needed
+
+database:
+  path: decoy_honeypot.db
+  encryption_key_path: .decoy_key
+
+decoys:
+  target_directories:
+    - ./decoys
+    - /tmp/decoys
+  templates_path: decoys.yml
+
+monitoring:
+  enabled: true
+  interval: 1.0
+
+alerts:
+  # Webhook alerting
+  webhook_url: ""  # e.g., "https://your-webhook-url.com/endpoint"
+  webhook_enabled: false
+  
+  # Email alerting
+  email_smtp_server: ""  # e.g., "smtp.gmail.com"
+  email_smtp_port: 587
+  email_from: ""  # e.g., "alerts@yourdomain.com"
+  email_to: ""  # e.g., "security@yourdomain.com"
+  email_enabled: false
+  email_username: ""  # Optional, if SMTP requires auth
+  email_password: ""  # Optional, if SMTP requires auth
+  
+  # Syslog alerting
+  syslog_host: ""  # e.g., "syslog.example.com"
+  syslog_port: 514
+  syslog_enabled: false
+
+webui:
+  enabled: false
+  host: 127.0.0.1
+  port: 5000
+  auth_token: ""  # Set a strong random token for authentication
+
+anomaly_detection:
+  enabled: false
+  threshold_pid_accesses: 5  # Flag if same PID accesses this many decoys
+  threshold_network_delay: 30  # Seconds after decoy access to check for network activity
+

@@ -1,0 +1,175 @@
+# Decoy file templates for honeypot
+templates:
+  - name: confidential_document
+    type: doc
+    content: |
+      CONFIDENTIAL - INTERNAL USE ONLY
+      
+      Project: {{company}} Strategic Initiative
+      Author: {{author}}
+      Email: {{email}}
+      Created: {{created}}
+      Modified: {{modified}}
+      
+      Executive Summary:
+      This document contains sensitive information regarding our upcoming product launch
+      and strategic partnerships. Distribution is restricted to authorized personnel only.
+      
+      Key Points:
+      - Product launch scheduled for Q2 2024
+      - Partnership discussions with major vendors
+      - Budget allocation: $2.5M
+      - Team size: 15 members
+      
+      Contact Information:
+      Project Manager: {{author}}
+      Email: {{email}}
+      Phone: +1-555-0100
+    extension: .docx.txt
+    metadata:
+      author: "John Smith"
+      company: "Acme Corporation"
+  
+  - name: database_backup
+    type: database
+    content: |
+      -- Database Backup
+      -- Generated: {{created}}
+      -- Server: db-prod-01.internal
+      -- Database: customer_db
+      
+      CREATE TABLE users (
+          id INT PRIMARY KEY,
+          username VARCHAR(50),
+          password_hash VARCHAR(255),
+          email VARCHAR(100),
+          created_at TIMESTAMP
+      );
+      
+      INSERT INTO users VALUES (1, 'admin', '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8', 'admin@company.local', '2024-01-01 00:00:00');
+      INSERT INTO users VALUES (2, 'user1', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'user1@company.local', '2024-01-02 00:00:00');
+      
+      CREATE TABLE api_keys (
+          id INT PRIMARY KEY,
+          key_name VARCHAR(100),
+          api_key VARCHAR(255),
+          service VARCHAR(50)
+      );
+      
+      INSERT INTO api_keys VALUES (1, 'AWS_ACCESS', 'AKIAIOSFODNN7EXAMPLE', 'aws');
+      INSERT INTO api_keys VALUES (2, 'STRIPE_KEY', 'sk_test_51H...', 'stripe');
+    extension: .sql
+    metadata:
+      author: "Database Admin"
+      company: "Acme Corporation"
+  
+  - name: credentials_file
+    type: credentials
+    content: |
+      # Credentials Configuration
+      # Last Updated: {{modified}}
+      # Maintained by: {{author}}
+      
+      [AWS]
+      aws_access_key_id=AKIAIOSFODNN7EXAMPLE
+      aws_secret_access_key=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+      region=us-east-1
+      
+      [Database]
+      db_host=db-prod-01.internal
+      db_user=admin
+      db_password=SuperSecret123!
+      db_name=customer_db
+      
+      [API]
+      stripe_api_key=sk_test_51H8x...
+      github_token=ghp_1234567890abcdef
+      slack_webhook=https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX
+      
+      [SSH]
+      ssh_key_path=~/.ssh/id_rsa_prod
+      ssh_user=deploy
+      ssh_host=prod-server-01.internal
+    extension: .ini
+    metadata:
+      author: "DevOps Team"
+      company: "Acme Corporation"
+  
+  - name: source_code
+    type: code
+    content: |
+      # Generated: {{created}}
+      # Author: {{author}}
+      # Email: {{email}}
+      # Company: {{company}}
+      #
+      # Authentication Module
+      # Contains sensitive authentication logic
+      
+      import os
+      import hashlib
+      from cryptography.fernet import Fernet
+      
+      # Master encryption key (DO NOT COMMIT)
+      MASTER_KEY = os.getenv('MASTER_KEY', 'default_key_change_in_production')
+      
+      def authenticate_user(username, password):
+          """Authenticate user with credentials."""
+          # Hash password
+          password_hash = hashlib.sha256(password.encode()).hexdigest()
+          
+          # Check against database
+          db_connection = get_db_connection()
+          user = db_connection.query(
+              "SELECT * FROM users WHERE username = ? AND password_hash = ?",
+              (username, password_hash)
+          )
+          
+          if user:
+              # Generate session token
+              token = generate_session_token(user.id)
+              return {"status": "success", "token": token}
+          
+          return {"status": "failure", "error": "Invalid credentials"}
+      
+      def get_db_connection():
+          """Get database connection."""
+          import psycopg2
+          return psycopg2.connect(
+              host=os.getenv('DB_HOST', 'localhost'),
+              database=os.getenv('DB_NAME', 'app_db'),
+              user=os.getenv('DB_USER', 'admin'),
+              password=os.getenv('DB_PASS', 'password123')
+          )
+      
+      def generate_session_token(user_id):
+          """Generate session token for user."""
+          key = Fernet.generate_key()
+          f = Fernet(key)
+          token = f.encrypt(f"{user_id}:{time.time()}".encode())
+          return token.decode()
+    extension: .py
+    metadata:
+      author: "Development Team"
+      company: "Acme Corporation"
+  
+  - name: spreadsheet_data
+    type: spreadsheet
+    content: |
+      Employee ID,Name,Email,Salary,SSN,Department
+      1001,John Doe,john.doe@company.local,75000,123-45-6789,Engineering
+      1002,Jane Smith,jane.smith@company.local,82000,987-65-4321,Marketing
+      1003,Bob Johnson,bob.johnson@company.local,68000,456-78-9012,Sales
+      1004,Alice Williams,alice.williams@company.local,91000,789-01-2345,Engineering
+      1005,Charlie Brown,charlie.brown@company.local,55000,234-56-7890,HR
+      
+      Project Budget Allocation:
+      Project,Team,Allocated Budget,Start Date,End Date
+      Project Alpha,Engineering,$500000,2024-01-01,2024-06-30
+      Project Beta,Marketing,$250000,2024-02-01,2024-08-31
+      Project Gamma,Sales,$180000,2024-03-01,2024-09-30
+    extension: .csv
+    metadata:
+      author: "HR Department"
+      company: "Acme Corporation"
+

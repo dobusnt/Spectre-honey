@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decoy Honeypot Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .events-table {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #34495e;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        tr:hover {
+            background: #f9f9f9;
+        }
+        
+        .event-type {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .event-type.opened { background: #3498db; color: white; }
+        .event-type.modified { background: #e74c3c; color: white; }
+        .event-type.deleted { background: #c0392b; color: white; }
+        .event-type.moved { background: #f39c12; color: white; }
+        .event-type.created { background: #27ae60; color: white; }
+        
+        .anomaly-flag {
+            display: inline-block;
+            background: #e74c3c;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+            margin: 2px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .refresh-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        
+        .refresh-btn:hover {
+            background: #2980b9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🕵️ Decoy Honeypot Dashboard</h1>
+            <p>Real-time monitoring of decoy file access attempts</p>
+        </header>
+        
+        <div id="error-container"></div>
+        
+        <div class="stats" id="stats-container">
+            <div class="stat-card">
+                <div class="stat-label">Total Events</div>
+                <div class="stat-value" id="stat-total">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Decoys</div>
+                <div class="stat-value" id="stat-decoys">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Events (24h)</div>
+                <div class="stat-value" id="stat-recent">-</div>
+            </div>
+        </div>
+        
+        <button class="refresh-btn" onclick="loadData()">Refresh</button>
+        
+        <div class="events-table">
+            <div id="loading" class="loading">Loading events...</div>
+            <table id="events-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Event Type</th>
+                        <th>Decoy Path</th>
+                        <th>Process</th>
+                        <th>User</th>
+                        <th>Anomalies</th>
+                    </tr>
+                </thead>
+                <tbody id="events-tbody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        const AUTH_TOKEN = prompt("Enter authentication token:") || "";
+        
+        function showError(message) {
+            const container = document.getElementById("error-container");
+            container.innerHTML = `<div class="error">${message}</div>`;
+        }
+        
+        function formatTimestamp(ts) {
+            const date = new Date(ts);
+            return date.toLocaleString();
+        }
+        
+        function formatPath(path) {
+            const parts = path.split("/");
+            return parts.slice(-2).join("/");
+        }
+        
+        async function loadStatistics() {
+            try {
+                const response = await fetch("/api/statistics", {
+                    headers: {
+                        "Authorization": `Bearer ${AUTH_TOKEN}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error("Failed to load statistics");
+                }
+                
+                const stats = await response.json();
+                document.getElementById("stat-total").textContent = stats.total_events || 0;
+                document.getElementById("stat-decoys").textContent = stats.total_decoys || 0;
+                document.getElementById("stat-recent").textContent = stats.recent_events_24h || 0;
+            } catch (error) {
+                showError(`Error loading statistics: ${error.message}`);
+            }
+        }
+        
+        async function loadEvents() {
+            try {
+                const response = await fetch("/api/events?limit=50", {
+                    headers: {
+                        "Authorization": `Bearer ${AUTH_TOKEN}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error("Failed to load events");
+                }
+                
+                const data = await response.json();
+                const events = data.events || [];
+                
+                const tbody = document.getElementById("events-tbody");
+                tbody.innerHTML = "";
+                
+                if (events.length === 0) {
+                    tbody.innerHTML = "<tr><td colspan='6' style='text-align: center; padding: 40px;'>No events found</td></tr>";
+                } else {
+                    events.forEach(event => {
+                        const row = document.createElement("tr");
+                        row.innerHTML = `
+                            <td>${formatTimestamp(event.timestamp)}</td>
+                            <td><span class="event-type ${event.event_type}">${event.event_type}</span></td>
+                            <td title="${event.decoy_path}">${formatPath(event.decoy_path)}</td>
+                            <td>${event.process_name || "Unknown"} ${event.process_pid ? `(${event.process_pid})` : ""}</td>
+                            <td>${event.user_account || "Unknown"}</td>
+                            <td>${(event.anomaly_flags || []).map(flag => `<span class="anomaly-flag">${flag}</span>`).join("") || "-"}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                }
+                
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("events-table").style.display = "table";
+            } catch (error) {
+                showError(`Error loading events: ${error.message}`);
+                document.getElementById("loading").textContent = "Error loading events";
+            }
+        }
+        
+        async function loadData() {
+            await Promise.all([loadStatistics(), loadEvents()]);
+        }
+        
+        // Load data on page load
+        loadData();
+        
+        // Auto-refresh every 5 seconds
+        setInterval(loadData, 5000);
+    </script>
+</body>
+</html>
+
